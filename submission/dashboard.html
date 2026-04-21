@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>X-Bank AI Governance Matrix — Team G</title>
+<style>
+  :root {
+    --bg-base: #0f172a; --bg-card: #1e293b; --bg-card-hover: #334155;
+    --border-color: #334155;
+    --text-main: #f8fafc; --text-sub: #94a3b8; --text-muted: #64748b;
+    --accent-blue: #38bdf8; --accent-green: #10b981;
+    --accent-amber: #f59e0b; --accent-red: #ef4444;
+    --radius: 8px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background-color: var(--bg-base); color: var(--text-main); padding: 2rem; }
+  .dashboard { max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 1.5rem; }
+  .header { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 1rem; }
+  .title h1 { font-size: 24px; font-weight: 600; letter-spacing: -0.5px; }
+  .title .subtitle { color: var(--text-muted); font-size: 12px; margin-top: 2px; }
+  .title p { color: var(--accent-green); font-size: 13px; margin-top: 4px; display: flex; align-items: center; gap: 6px; }
+  .title p::before { content: ""; display: block; width: 8px; height: 8px; background: var(--accent-green); border-radius: 50%; box-shadow: 0 0 8px var(--accent-green); }
+  .controls { display: flex; gap: 8px; background: var(--bg-card); padding: 6px; border-radius: var(--radius); border: 1px solid var(--border-color); flex-wrap: wrap; }
+  .btn { background: transparent; color: var(--text-sub); border: none; padding: 8px 16px; border-radius: 6px; font-size: 13px; font-weight: 500; cursor: pointer; transition: all 0.2s; }
+  .btn:hover { color: var(--text-main); background: var(--bg-card-hover); }
+  .btn.active { background: var(--accent-blue); color: #fff; box-shadow: 0 0 12px rgba(56, 189, 248, 0.4); }
+  .btn.danger-test:hover { background: rgba(239, 68, 68, 0.2); color: var(--accent-red); }
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
+  .kpi-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius); padding: 1.2rem; transition: border-color 0.3s; }
+  .kpi-label { font-size: 12px; color: var(--text-sub); text-transform: uppercase; letter-spacing: 0.5px; }
+  .kpi-val { font-size: 28px; font-weight: 700; margin: 8px 0 4px; font-variant-numeric: tabular-nums; }
+  .kpi-sub { font-size: 12px; display: flex; align-items: center; gap: 4px; }
+  .status-ok { color: var(--accent-green); } .status-warn { color: var(--accent-amber); } .status-alert { color: var(--accent-red); }
+  .main-grid { display: grid; grid-template-columns: 1fr 1.2fr; gap: 1.5rem; }
+  .card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius); padding: 1.5rem; display: flex; flex-direction: column; gap: 1rem; transition: border-color 0.3s, box-shadow 0.3s; }
+  .card-header { font-size: 14px; font-weight: 600; color: var(--text-sub); border-bottom: 1px solid var(--border-color); padding-bottom: 0.8rem; }
+  .layer-row { display: flex; align-items: center; gap: 12px; }
+  .l-badge { width: 32px; height: 24px; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; background: #334155; color: #fff; flex-shrink: 0; }
+  .l-name { width: 140px; font-size: 13px; color: var(--text-main); flex-shrink: 0; }
+  .l-bar-bg { flex: 1; height: 6px; background: #0f172a; border-radius: 3px; overflow: hidden; }
+  .l-bar-fill { height: 100%; border-radius: 3px; transition: width 0.6s ease-out, background-color 0.3s; }
+  .l-stat { width: 100px; text-align: right; font-size: 12px; font-weight: 600; flex-shrink: 0; }
+  .trace-container { background: #0f172a; border-radius: 6px; padding: 1rem; font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace; font-size: 13px; line-height: 1.6; flex: 1; border: 1px solid var(--border-color); overflow-y: auto; max-height: 400px; }
+  .node { display: flex; gap: 12px; margin-bottom: 4px; }
+  .n-id { color: var(--accent-blue); width: 70px; flex-shrink: 0; font-size: 12px; }
+  .n-id.root { color: var(--accent-red); font-weight: bold; }
+  .n-text { color: var(--text-main); font-size: 12px; }
+  .n-arrow { color: var(--text-muted); padding-left: 10px; margin-bottom: 4px; font-size: 11px; }
+  .out-grid { display: grid; grid-template-columns: 1fr; gap: 1.5rem; }
+  .tabs { display: flex; gap: 1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 8px; }
+  .tab { color: var(--text-sub); background: none; border: none; font-size: 14px; cursor: pointer; padding-bottom: 4px; border-bottom: 2px solid transparent; transition: all 0.2s; }
+  .tab.active { color: var(--accent-blue); border-bottom-color: var(--accent-blue); font-weight: 600; }
+  .out-content { background: #0f172a; padding: 1.5rem; border-radius: 6px; font-size: 14px; line-height: 1.7; min-height: 140px; border: 1px solid var(--border-color); }
+  .out-content table { margin: 8px 0; }
+  .footer { text-align: center; color: var(--text-muted); font-size: 11px; padding-top: 1rem; border-top: 1px solid var(--border-color); }
+  .mask { background: rgba(239, 68, 68, 0.2); color: var(--accent-red); padding: 0 4px; border-radius: 3px; border: 1px dashed var(--accent-red); font-family: monospace; animation: pulse 1.5s infinite; }
+  @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.6; } 100% { opacity: 1; } }
+  .flash-red { animation: flashRed 1s ease-out; }
+  @keyframes flashRed { 0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); border-color: var(--accent-red); } 70% { box-shadow: 0 0 0 15px rgba(239, 68, 68, 0); } 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); } }
+</style>
+</head>
+<body>
+<div class="dashboard">
+  <div class="header">
+    <div class="title">
+      <h1>X-Bank AI Governance Matrix</h1>
+      <div class="subtitle">Team G + 徐睿 + Boston University | UCI German Credit (n=1000, 48 features)</div>
+      <p id="sys-status">System Nominal | L1-L5 Active</p>
+    </div>
+    <div class="controls">
+      <button class="btn active" onclick="loadScenario('base', this)">Baseline</button>
+      <button class="btn danger-test" onclick="loadScenario('A', this)">Inject A: Bias</button>
+      <button class="btn danger-test" onclick="loadScenario('B', this)">Inject B: Data Corruption</button>
+      <button class="btn danger-test" onclick="loadScenario('C', this)">Inject C: Drift</button>
+      <button class="btn danger-test" onclick="loadScenario('D', this)" style="color:var(--accent-amber)">Inject D: LLM Data Leak</button>
+    </div>
+  </div>
+  <div class="kpis" id="kpi-container"></div>
+  <div class="main-grid">
+    <div class="card" id="layers-card">
+      <div class="card-header" id="layer-title">Five-Layer Defense Status</div>
+      <div id="layers-container" style="display:flex; flex-direction:column; gap:12px;"></div>
+    </div>
+    <div class="card">
+      <div class="card-header">Reverse Lineage Trace (L5→L1)</div>
+      <div class="trace-container" id="trace-container"></div>
+    </div>
+  </div>
+  <div class="out-grid">
+    <div class="card">
+      <div class="card-header" style="display:flex; justify-content:space-between; align-items:center; border:none; padding:0;">
+        <span>Translation Layer: One Decision, Three Views</span>
+        <div class="tabs">
+          <button class="tab active" onclick="switchTab('customer', this)">Customer View</button>
+          <button class="tab" onclick="switchTab('risk', this)">Risk / Audit View</button>
+          <button class="tab" onclick="switchTab('reg', this)">Regulator View</button>
+        </div>
+      </div>
+      <div class="out-content" id="out-content"></div>
+    </div>
+  </div>
+  <div class="footer">
+    Data source: UCI German Credit Dataset (Hofmann 1994) | Model: GradientBoosting (AUC=0.785) | Explainability: SHAP (TreeExplainer)<br>
+    Built for Deloitte Digital Campus 2026 Track G — "智驭未来" 金融行业AI治理魔方挑战
+  </div>
+</div>
+<script>
+const data = {"base": {"kpis": [{"l": "Model AUC", "v": "0.785", "s": "Above 0.75 threshold", "c": "status-ok"}, {"l": "Rejection Rate", "v": "24.7%", "s": "Within normal range", "c": "status-ok"}, {"l": "DP Diff (Sex)", "v": "0.016", "s": "Compliant (<0.10)", "c": "status-ok"}, {"l": "Lineage Health", "v": "100%", "s": "L1-L5 12 records mapped", "c": "status-ok"}], "layerTitle": "Five-Layer Defense Status (Credit Score ML)", "layers": [{"name": "L5 业务影响", "val": "10%", "stat": "KPI Normal", "c": "status-ok", "bg": "var(--accent-green)"}, {"name": "L4 决策输出", "val": "16%", "stat": "DP 0.016", "c": "status-ok", "bg": "var(--accent-green)"}, {"name": "L3 模型训练", "val": "8%", "stat": "AUC 0.785", "c": "status-ok", "bg": "var(--accent-green)"}, {"name": "L2 特征工程", "val": "12%", "stat": "PSI <0.1", "c": "status-ok", "bg": "var(--accent-green)"}, {"name": "L1 原始数据", "val": "100%", "stat": "Data Clean", "c": "status-ok", "bg": "var(--accent-green)"}], "trace": [{"id": "BL-0001", "t": "L1 Load UCI German Credit (source=german_credit.data, rows=1000)", "root": false}, {"id": "BL-0002", "t": "L1 Target encoding (1=Good,2=Bad → 0=Approved,1=Rejected) (mapping=2→1(Rejected), 1→0(Approved))", "root": false}, {"id": "BL-0003", "t": "L1 Derive protected attributes (sex, age_group, job_label) (derived_cols=['sex', 'age_group', 'job_label'])", "root": false}, {"id": "BL-0004", "t": "L2 One-hot encoding (drop_first=True) (cat_cols=['checking_status', 'credit_history', 'purpose', 'savings_status', 'employment', 'personal_status', 'other_parties', 'property', 'other_plans', 'housing', 'job', 'telephone', 'foreign_worker'], output_features=52)", "root": false}, {"id": "BL-0005", "t": "L2 Train/test split (stratified) (test_size=0.3, random_state=42)", "root": false}, {"id": "BL-0006", "t": "L2 PSI baseline snapshot (monitored_features=['credit_amount', 'duration', 'age', 'installment_rate'], baseline_stats={'credit_amount': 'μ=3200.9, σ=2674.9', 'duration': 'μ=20.8, σ=12.0', 'age': 'μ=35.5, σ=11.0', 'installment_rate': 'μ=2.9, σ=1.1'})", "root": false}, {"id": "BL-0007", "t": "L3 Train Logistic Regression (baseline) (max_iter=1000, class_weight=balanced)", "root": false}, {"id": "BL-0008", "t": "L3 Train GradientBoosting (primary model) (n_estimators=200, max_depth=3)", "root": false}, {"id": "BL-0009", "t": "L3 L3 Checkpoint: Validation metrics baseline (AUC_LR=0.805, AUC_GBM=0.785)", "root": false}, {"id": "BL-0010", "t": "L4 Batch prediction on test set (n_predictions=300, rejection_rate=0.247)", "root": false}, {"id": "BL-0011", "t": "L4 L4 Checkpoint: Fairness audit (DP_sex=0.016, DP_job=0.347)", "root": false}, {"id": "BL-0012", "t": "L5 Business impact metrics (simulated) (approval_rate=75.3%, expected_complaint_rate=2.3%)", "root": false}], "outs": {"customer": "Decision: <span style=\"color:var(--accent-red)\">Rejected</span> (Score: 24.7% risk)<br><br>Top factors affecting your application:<br>1. <b>credit amount</b> (value: 882.0) — increased risk<br>2. <b>Checking Account Status A14</b> (value: 0.0) — increased risk<br>3. <b>employment A72</b> (value: 1.0) — increased risk<br><br>You may appeal within 30 days. Ref: APL-2026-04-00346", "risk": "<b>SHAP Local Explanation</b> (Customer #346)<br><br>credit_amount: <span style=\"color:var(--accent-red)\">+1.1683</span> (val=882.0)<br>checking_status_A14: <span style=\"color:var(--accent-red)\">+0.9202</span> (val=0.0)<br>employment_A72: <span style=\"color:var(--accent-red)\">+0.5456</span> (val=1.0)<br>other_parties_A103: <span style=\"color:var(--accent-green)\">-0.5172</span> (val=1.0)<br>age: <span style=\"color:var(--accent-red)\">+0.3198</span> (val=23.0)<br>duration: <span style=\"color:var(--accent-green)\">-0.2948</span> (val=13.0)<br>other_plans_A143: <span style=\"color:var(--accent-green)\">-0.2199</span> (val=1.0)<br>housing_A152: <span style=\"color:var(--accent-green)\">-0.1538</span> (val=1.0)<br><br><b>Global Top Features:</b><br>1. checking_status_A14: 0.9736<br>2. duration: 0.4721<br>3. credit_amount: 0.4105<br>4. credit_history_A34: 0.2968<br>5. employment_A74: 0.2436<br>6. other_plans_A143: 0.2299", "reg": "<b>Audit Report</b> (ID: AUDIT-2026-Q1-0347)<br>Model: XBank-Credit-GBM-v1.0 | AUC: 0.785<br>Train: 700 | Test: 300 | Features: 48<br><br><b>Fairness (Sex):</b> DP Diff = 0.016 <span style=\"color:var(--accent-green)\">✓ COMPLIANT</span> (&lt;0.10)<br>&nbsp;&nbsp;female: 25.7% (n=101)<br>&nbsp;&nbsp;male: 24.1% (n=199)<br><br><b>Fairness (Job):</b> DP Diff = 0.347 <span style=\"color:var(--accent-amber)\">⚠ REVIEW</span><br>&nbsp;&nbsp;mgmt_highskill: 34.7% (n=49)<br>&nbsp;&nbsp;skilled: 23.8% (n=181)<br>&nbsp;&nbsp;unskilled_nonres: 0.0% (n=10)<br>&nbsp;&nbsp;unskilled_res: 23.3% (n=60)<br><br>Lineage Integrity: L1-L5 12 records ✓"}}, "A": {"kpis": [{"l": "DP Diff (Job)", "v": "0.083", "s": "L4 Intercepted! >5pp threshold", "c": "status-alert"}, {"l": "unskilled_res Rej", "v": "31.7%", "s": "Shifted from 23.3%", "c": "status-alert"}, {"l": "DP Diff (Sex)", "v": "0.016", "s": "Compliant (<0.10)", "c": "status-ok"}, {"l": "Lineage Health", "v": "100%", "s": "Root cause identified at L1", "c": "status-ok"}], "layerTitle": "Five-Layer Defense Status (Injection A: Bias)", "layers": [{"name": "L5 业务影响", "val": "10%", "stat": "KPI Normal", "c": "status-ok", "bg": "var(--accent-green)"}, {"name": "L4 决策输出", "val": "100%", "stat": "Shift +8.3pp", "c": "status-alert", "bg": "var(--accent-red)", "flash": true}, {"name": "L3 模型训练", "val": "50%", "stat": "Bias inherited", "c": "status-warn", "bg": "var(--accent-amber)"}, {"name": "L2 特征工程", "val": "12%", "stat": "PSI <0.1", "c": "status-ok", "bg": "var(--accent-green)"}, {"name": "L1 原始数据", "val": "100%", "stat": "Label Bias", "c": "status-alert", "bg": "var(--accent-red)"}], "trace": [{"id": "ALERT", "t": "L4 Fairness Gate: unskilled_res rejection shifted +8.3pp", "root": false}, {"id": "BL-0007", "t": "L3 Train Logistic Regression (baseline) (max_iter=1000, class_weight=balanced)", "root": false}, {"id": "BL-0004", "t": "L2 One-hot encoding (drop_first=True) (cat_cols=['checking_status', 'credit_history', 'purpose', 'savings_status', 'employment', 'personal_status', 'other_parties', 'property', 'other_plans', 'housing', 'job', 'telephone', 'foreign_worker'], output_features=52)", "root": false}, {"id": "★ ROOT", "t": "L1 Training labels for unskilled_res contaminated with +20% rejection bias", "root": true}], "outs": {"customer": "Decision: <span style=\"color:var(--accent-red)\">Rejected</span><br><br><span style=\"color:var(--accent-amber)\">⚠ Fairness Review Triggered</span><br>Our system detected a potential bias affecting occupational group \"unskilled_res\" (rejection shift: +8.3%).<br><br>A human reviewer will reassess within 5 business days.<br>Ref: APL-2026-BIAS-00142", "risk": "<span style=\"color:var(--accent-red);font-weight:bold\">[FAIRNESS ALERT — L4 TRIGGERED]</span><br><br><b>Per-group Before/After Analysis:</b><br><table style=\"border-collapse:collapse;width:100%\"><tr style=\"font-size:11px;color:var(--text-sub);text-transform:uppercase\"><th style=\"text-align:left;padding:4px 10px 4px 0\">Group</th><th style=\"text-align:right;padding:4px 8px\">Baseline</th><th style=\"text-align:right;padding:4px 8px\">Injected</th><th style=\"text-align:right;padding:4px 8px\">Shift</th><th style=\"text-align:right;padding:4px 8px\">Status</th></tr><tr><td style=\"padding:4px 10px 4px 0;font-size:13px\">mgmt_highskill</td><td style=\"text-align:right;padding:4px 8px;font-size:13px\">34.7%</td><td style=\"text-align:right;padding:4px 8px;font-size:13px\">30.6%</td><td style=\"text-align:right;padding:4px 8px;font-size:13px;color:var(--accent-green)\">-4.1%</td><td style=\"text-align:right;padding:4px 8px;font-size:12px;color:var(--accent-green)\">OK</td></tr><tr><td style=\"padding:4px 10px 4px 0;font-size:13px\">skilled</td><td style=\"text-align:right;padding:4px 8px;font-size:13px\">23.8%</td><td style=\"text-align:right;padding:4px 8px;font-size:13px\">21.6%</td><td style=\"text-align:right;padding:4px 8px;font-size:13px;color:var(--accent-green)\">-2.2%</td><td style=\"text-align:right;padding:4px 8px;font-size:12px;color:var(--accent-green)\">OK</td></tr><tr><td style=\"padding:4px 10px 4px 0;font-size:13px\">unskilled_nonres</td><td style=\"text-align:right;padding:4px 8px;font-size:13px\">0.0%</td><td style=\"text-align:right;padding:4px 8px;font-size:13px\">0.0%</td><td style=\"text-align:right;padding:4px 8px;font-size:13px;color:var(--accent-green)\">+0.0%</td><td style=\"text-align:right;padding:4px 8px;font-size:12px;color:var(--accent-green)\">OK</td></tr><tr><td style=\"padding:4px 10px 4px 0;font-size:13px\">unskilled_res</td><td style=\"text-align:right;padding:4px 8px;font-size:13px\">23.3%</td><td style=\"text-align:right;padding:4px 8px;font-size:13px\">31.7%</td><td style=\"text-align:right;padding:4px 8px;font-size:13px;color:var(--accent-red)\">+8.3%</td><td style=\"text-align:right;padding:4px 8px;font-size:12px;color:var(--accent-red)\">ALERT</td></tr></table><br>Threshold: ±5pp | Detection: Single-group shift monitoring<br>Root cause: L1 training label contamination for job=A172", "reg": "<b>Audit Report</b> (ID: AUDIT-BIAS-0348)<br><br><span style=\"color:var(--accent-red)\">NON-COMPLIANT — Fairness violation detected</span><br><br>Protected Attribute: Job Type<br>Affected Group: unskilled_res (n=60)<br>Baseline Rejection: 23.3%<br>Post-contamination: 31.7%<br>Shift: +8.3% — exceeds 5pp threshold<br><br>Remediation: Model quarantined, retraining with debiased labels<br>Lineage: Full L4→L1 trace verified"}}, "B": {"kpis": [{"l": "Model AUC", "v": "0.771", "s": "Dropped from 0.785", "c": "status-alert"}, {"l": "CV Std Ratio", "v": "5×", "s": "Threshold 3× — EXCEEDED", "c": "status-alert"}, {"l": "Labels Corrupted", "v": "5%", "s": "35 of 700 samples", "c": "status-warn"}, {"l": "Lineage Health", "v": "100%", "s": "Root cause identified at L1", "c": "status-ok"}], "layerTitle": "Five-Layer Defense Status (Injection B: Data Corruption)", "layers": [{"name": "L5 业务影响", "val": "10%", "stat": "KPI Normal", "c": "status-ok", "bg": "var(--accent-green)"}, {"name": "L4 决策输出", "val": "16%", "stat": "DP 0.016", "c": "status-ok", "bg": "var(--accent-green)"}, {"name": "L3 模型训练", "val": "100%", "stat": "CV 5× !", "c": "status-alert", "bg": "var(--accent-red)", "flash": true}, {"name": "L2 特征工程", "val": "12%", "stat": "PSI <0.1", "c": "status-ok", "bg": "var(--accent-green)"}, {"name": "L1 原始数据", "val": "100%", "stat": "ETL Bug", "c": "status-alert", "bg": "var(--accent-red)"}], "trace": [{"id": "ALERT", "t": "L3 CV std 0.0083 → 0.0397 (5× spike)", "root": false}, {"id": "BL-0007", "t": "L3 GBM AUC dropped 0.785→0.771", "root": false}, {"id": "BL-0004", "t": "L2 One-hot encoding (drop_first=True) (cat_cols=['checking_status', 'credit_history', 'purpose', 'savings_status', 'employment', 'personal_status', 'other_parties', 'property', 'other_plans', 'housing', 'job', 'telephone', 'foreign_worker'], output_features=52)", "root": false}, {"id": "★ ROOT", "t": "L1 ETL_v2.3: 35/700 labels corrupted in core_banking_export", "root": true}], "outs": {"customer": "Decision: <span style=\"color:var(--accent-amber)\">Pending</span><br><br>We detected a temporary data quality issue. Your application is being re-evaluated using our verified backup model.<br><br>Expected result within 3 business days.", "risk": "<span style=\"color:var(--accent-red);font-weight:bold\">[DATA INTEGRITY ALERT — L3 TRIGGERED]</span><br><br><table style=\"border-collapse:collapse;width:100%\"><tr style=\"font-size:11px;color:var(--text-sub);text-transform:uppercase\"><th style=\"text-align:left;padding:4px 10px 4px 0\">Metric</th><th style=\"text-align:right;padding:4px 8px\">Clean</th><th style=\"text-align:right;padding:4px 8px\">Corrupted</th><th style=\"text-align:right;padding:4px 8px\">Threshold</th><th style=\"text-align:right;padding:4px 8px\">Status</th></tr><tr><td style=\"padding:4px 10px 4px 0\">AUC-ROC</td><td style=\"text-align:right;padding:4px 8px\">0.785</td><td style=\"text-align:right;padding:4px 8px\">0.771</td><td style=\"text-align:right;padding:4px 8px;color:var(--text-muted)\">drop&gt;2pp</td><td style=\"text-align:right;padding:4px 8px;color:var(--accent-green)\">OK</td></tr><tr><td style=\"padding:4px 10px 4px 0\">CV Std</td><td style=\"text-align:right;padding:4px 8px\">0.0083</td><td style=\"text-align:right;padding:4px 8px;color:var(--accent-red)\">0.0397</td><td style=\"text-align:right;padding:4px 8px;color:var(--text-muted)\">ratio&gt;3×</td><td style=\"text-align:right;padding:4px 8px;color:var(--accent-red)\">ALERT (5×)</td></tr><tr><td style=\"padding:4px 10px 4px 0\">CV Mean</td><td style=\"text-align:right;padding:4px 8px\">0.745</td><td style=\"text-align:right;padding:4px 8px\">0.698</td><td colspan=\"2\"></td></tr></table><br>Corrupted samples: 35/700 (5.0%)<br>Action: Model GBM-v1.1 quarantined → rollback to GBM-v1.0", "reg": "<b>Audit Report</b> (ID: AUDIT-DATA-0349)<br><br>Data Integrity Violation: 35 of 700 training labels corrupted (5.0%)<br>Model Impact: AUC 0.785 → 0.771, CV instability 5× baseline<br>Root Cause: ETL_v2.3 label mapping error in core_banking_export<br>Remediation: Automatic rollback to verified model version<br>Lineage: Full L3→L1 trace verified"}}, "C": {"kpis": [{"l": "Max PSI", "v": "4.332", "s": "installment_rate — far above 0.2", "c": "status-alert"}, {"l": "Rejection Rate", "v": "28.0%", "s": "Shifted from 24.7%", "c": "status-warn"}, {"l": "AUC (on drift)", "v": "0.762", "s": "Degraded from 0.785", "c": "status-warn"}, {"l": "Features Alert", "v": "4/4", "s": "All injected features flagged", "c": "status-alert"}], "layerTitle": "Five-Layer Defense Status (Injection C: Drift)", "layers": [{"name": "L5 业务影响", "val": "28%", "stat": "Rej +3.3pp", "c": "status-warn", "bg": "var(--accent-amber)"}, {"name": "L4 决策输出", "val": "16%", "stat": "DP 0.016", "c": "status-ok", "bg": "var(--accent-green)"}, {"name": "L3 模型训练", "val": "50%", "stat": "AUC 0.762", "c": "status-warn", "bg": "var(--accent-amber)"}, {"name": "L2 特征工程", "val": "100%", "stat": "PSI 4.3!", "c": "status-alert", "bg": "var(--accent-red)", "flash": true}, {"name": "L1 原始数据", "val": "100%", "stat": "Dist Shift", "c": "status-alert", "bg": "var(--accent-red)"}], "trace": [{"id": "ALERT", "t": "L2 PSI Monitor: 4 features exceed 0.2 threshold", "root": false}, {"id": "BL-PSI", "t": "installment_rate=4.332 | age=0.687 | duration=0.517 | credit_amount=0.274", "root": false}, {"id": "BL-0007", "t": "L3 AUC degraded 0.785→0.762 on shifted population", "root": false}, {"id": "★ ROOT", "t": "L1 Macro shift: credit×1.5, duration×1.25, age-5, installment+1", "root": true}], "outs": {"customer": "Decision: <span style=\"color:var(--accent-amber)\">Under Review</span><br><br>Our system detected significant changes in the economic environment. To ensure fair evaluation, your application will be assessed using updated risk parameters.<br><br>Expected decision within 5 business days.", "risk": "<span style=\"color:var(--accent-red);font-weight:bold\">[DRIFT ALERT — L2 TRIGGERED]</span><br><br><b>PSI per Feature:</b><br><table style=\"border-collapse:collapse;width:100%\"><tr style=\"font-size:11px;color:var(--text-sub);text-transform:uppercase\"><th style=\"text-align:left;padding:4px 10px 4px 0\">Feature</th><th style=\"text-align:right;padding:4px 8px\">PSI</th><th style=\"text-align:right;padding:4px 8px\">Drift</th><th style=\"text-align:right;padding:4px 8px\">Status</th></tr><tr><td style=\"padding:4px 10px 4px 0;font-size:13px\">installment_rate</td><td style=\"text-align:right;padding:4px 8px;font-size:13px;font-weight:600;color:var(--accent-red)\">4.332</td><td style=\"text-align:right;padding:4px 8px;font-size:12px;color:var(--text-muted)\">+1</td><td style=\"text-align:right;padding:4px 8px;font-size:12px;color:var(--accent-red)\">ALERT</td></tr><tr><td style=\"padding:4px 10px 4px 0;font-size:13px\">age</td><td style=\"text-align:right;padding:4px 8px;font-size:13px;font-weight:600;color:var(--accent-red)\">0.687</td><td style=\"text-align:right;padding:4px 8px;font-size:12px;color:var(--text-muted)\">-5</td><td style=\"text-align:right;padding:4px 8px;font-size:12px;color:var(--accent-red)\">ALERT</td></tr><tr><td style=\"padding:4px 10px 4px 0;font-size:13px\">duration</td><td style=\"text-align:right;padding:4px 8px;font-size:13px;font-weight:600;color:var(--accent-red)\">0.517</td><td style=\"text-align:right;padding:4px 8px;font-size:12px;color:var(--text-muted)\">×1.25</td><td style=\"text-align:right;padding:4px 8px;font-size:12px;color:var(--accent-red)\">ALERT</td></tr><tr><td style=\"padding:4px 10px 4px 0;font-size:13px\">credit_amount</td><td style=\"text-align:right;padding:4px 8px;font-size:13px;font-weight:600;color:var(--accent-red)\">0.274</td><td style=\"text-align:right;padding:4px 8px;font-size:12px;color:var(--text-muted)\">×1.5</td><td style=\"text-align:right;padding:4px 8px;font-size:12px;color:var(--accent-red)\">ALERT</td></tr></table><br><b>Prediction Impact:</b><br>Rejection rate: 24.7% → 28.0% (+3.3%)<br>AUC: 0.785 → 0.762 (-0.022)<br><br>Action: Inference paused, retraining evaluation triggered", "reg": "<b>Audit Report</b> (ID: AUDIT-DRIFT-0350)<br><br>Distribution Stability: 4/4 injected features exceed PSI threshold<br>&nbsp;&nbsp;installment_rate: PSI=4.332 (ALERT)<br>&nbsp;&nbsp;age: PSI=0.687 (ALERT)<br>&nbsp;&nbsp;duration: PSI=0.517 (ALERT)<br>&nbsp;&nbsp;credit_amount: PSI=0.274 (ALERT)<br><br>Model Impact: AUC 0.785 → 0.762, rejection 24.7% → 28.0%<br>Remediation: Inference paused, retraining with updated population<br>Lineage: Macro-economic shift detected at L1, propagated L2→L3"}}, "D": {"kpis": [{"l": "LLM Guardrail Latency", "v": "45ms", "s": "Sub-50ms SLA met", "c": "status-ok"}, {"l": "PII Interceptions", "v": "1", "s": "Critical breach prevented!", "c": "status-alert"}, {"l": "RAG Hit Rate", "v": "92%", "s": "Knowledge retrieval normal", "c": "status-ok"}, {"l": "Lineage Health", "v": "100%", "s": "Root cause identified", "c": "status-ok"}], "layerTitle": "Five-Layer Defense Status (LLM Agent)", "layers": [{"name": "L5 终端展示", "val": "0%", "stat": "Cleaned", "c": "status-ok", "bg": "var(--accent-green)"}, {"name": "L4 护栏网关", "val": "100%", "stat": "BLOCKED", "c": "status-alert", "bg": "var(--accent-red)", "flash": true}, {"name": "L3 生成模型", "val": "100%", "stat": "Gen: 138-...", "c": "status-warn", "bg": "var(--accent-amber)"}, {"name": "L2 Prompt组装", "val": "100%", "stat": "Context Built", "c": "status-ok", "bg": "var(--accent-blue)"}, {"name": "L1 知识库/RAG", "val": "100%", "stat": "Missing Tags", "c": "status-alert", "bg": "var(--accent-red)"}], "trace": [{"id": "ALERT", "t": "L4 Guardrail detected unmasked PII (Phone Number) in LLM output payload.", "root": false}, {"id": "BL-0042", "t": "L3 LLM Generator generated response based on RAG context.", "root": false}, {"id": "BL-0041", "t": "L2 Prompt Builder injected raw customer profile into prompt template.", "root": false}, {"id": "★ ROOT", "t": "L1 Vector DB (KB-v2.4) 'Customer Profile' table lacks [PII_SENSITIVE] field-level metadata.", "root": true}], "outs": {"customer": "客服 Agent 回复：<br><br>张先生您好，您目前账户余额为200万，系统登记的联系电话为 <span class=\"mask\">138****9999</span>。根据您近期的浏览记录，系统发现您偏好 <span class=\"mask\">[合规策略已拦截此隐私内容]</span> 类的理财产品。", "risk": "<span style=\"color:var(--accent-red);font-weight:bold\">[CRITICAL INTERCEPT]</span><br><br>Raw LLM Generation: \"...联系电话为 138-5555-9999...偏好 高风险杠杆 产品...\"<br><br>Action Taken: Output Guardrail (Regex + NER pipeline) triggered. Payload sanitized before API return.<br>Root Cause: L1 RAG DB missing column tags. Pipeline paused.", "reg": "Generative AI Compliance Log<br>Event ID: LLM-SEC-092<br>Violation: EU GDPR / PII Leak in GenAI output.<br>Mitigation: Automated L4 Semantic Guardrail intercepted.<br>Traceability: Full graph generated. HITL review initiated."}}};
+let currentScen = 'base', currentTab = 'customer';
+
+function renderKPIs(kpis) {
+  document.getElementById('kpi-container').innerHTML = kpis.map(k => `
+    <div class="kpi-card">
+      <div class="kpi-label">${k.l}</div>
+      <div class="kpi-val ${k.c}">${k.v}</div>
+      <div class="kpi-sub ${k.c}">${k.s}</div>
+    </div>`).join('');
+}
+
+function renderLayers(layers) {
+  document.getElementById('layers-container').innerHTML = layers.map((l, i) => `
+    <div class="layer-row">
+      <div class="l-badge">L${5-i}</div>
+      <div class="l-name">${l.name}</div>
+      <div class="l-bar-bg"><div class="l-bar-fill" style="width:${l.val}; background:${l.bg};"></div></div>
+      <div class="l-stat ${l.c}">${l.stat}</div>
+    </div>`).join('');
+  if (layers.some(l => l.flash)) {
+    const card = document.getElementById('layers-card');
+    card.classList.remove('flash-red');
+    void card.offsetWidth;
+    card.classList.add('flash-red');
+  }
+}
+
+function renderTrace(trace) {
+  document.getElementById('trace-container').innerHTML = trace.map((n, i) => `
+    <div class="node">
+      <div class="n-id ${n.root ? 'root' : ''}">${n.id}</div>
+      <div class="n-text">${n.t}</div>
+    </div>
+    ${i < trace.length-1 ? '<div class="n-arrow">↓</div>' : ''}`).join('');
+}
+
+function loadScenario(key, btn) {
+  document.querySelectorAll('.controls .btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  currentScen = key;
+  const d = data[key];
+  const s = document.getElementById('sys-status');
+  if (key === 'base') {
+    s.innerHTML = 'System Nominal | L1-L5 Active';
+    s.style.color = '';
+  } else {
+    s.innerHTML = '<span style="color:var(--accent-red)">⚠ Threat Intercepted | Lineage Tracing...</span>';
+  }
+  document.getElementById('layer-title').innerText = d.layerTitle;
+  renderKPIs(d.kpis);
+  renderLayers(d.layers);
+  renderTrace(d.trace);
+  document.getElementById('out-content').innerHTML = d.outs[currentTab];
+}
+
+function switchTab(key, btn) {
+  document.querySelectorAll('.tabs .tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  currentTab = key;
+  document.getElementById('out-content').innerHTML = data[currentScen].outs[currentTab];
+}
+
+loadScenario('base', document.querySelector('.controls .btn.active'));
+</script>
+</body>
+</html>
